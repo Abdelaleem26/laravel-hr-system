@@ -1,0 +1,41 @@
+# One-click deploy for the Laravel HR system on Render (free tier, demo only).
+# In the Render dashboard: New -> Blueprint -> pick the repo. Render creates the
+# web service + the Postgres database and wires DATABASE_URL/DB_URL for you.
+# After the first deploy, set APP_URL in the dashboard to the .onrender.com URL.
+# NOTE: Render's free Postgres expires 30 days after creation (+14 days grace),
+# so this link is for trying the demo from a phone, not for keeping data.
+services:
+  - type: web
+    name: laravel-hr-system
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: laravel-hr-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+
+databases:
+  - name: laravel-hr-db
+    plan: free
+    databaseName: hr_system
+    user: hr_system
