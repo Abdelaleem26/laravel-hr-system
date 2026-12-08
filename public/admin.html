@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>لوحة تحكم الإدارة — نظام إدارة الموظفين</title>
+<!-- لوحة تحكم الإدارة — بتستهلك نفس الـ API بتاع النظام — عبدالعليم -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background: #f1f5f9; color: #0f172a; padding-bottom: 90px; }
+  header { background: #0f766e; color: #fff; padding: 16px; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 18px; }
+  header p { font-size: 12px; opacity: .85; margin-top: 2px; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 14px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 16px; margin-bottom: 10px; }
+  .muted { color: #64748b; font-size: 13px; }
+  label { display: block; font-size: 13px; margin: 10px 0 4px; font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; font-family: inherit; background: #fff; }
+  button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #0f766e; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  button.secondary { background: #e2e8f0; color: #0f172a; }
+  button.danger { background: #dc2626; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: #ccfbf1; color: #0f766e; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.red { background: #fee2e2; color: #991b1b; }
+  .badge.gray { background: #e2e8f0; color: #475569; }
+  .item { border-top: 1px solid #e2e8f0; padding: 10px 0; }
+  .item:first-of-type { border-top: none; }
+  .item .title { font-weight: 700; font-size: 15px; }
+  .item .sub { font-size: 13px; color: #64748b; margin-top: 2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .stat b { font-size: 24px; display: block; color: #0f766e; }
+  .stat span { font-size: 12px; color: #64748b; }
+  nav { position: fixed; bottom: 0; right: 0; left: 0; background: #fff; border-top: 1px solid #e2e8f0; display: flex; z-index: 10; overflow-x: auto; }
+  nav button { flex: 1; background: none; color: #64748b; font-size: 12px; padding: 10px 6px 14px; margin: 0; border-radius: 0; font-weight: 600; white-space: nowrap; min-width: 70px; }
+  nav button.active { color: #0f766e; border-top: 3px solid #0f766e; }
+  .hidden { display: none; }
+  #toast { position: fixed; top: 14px; right: 14px; left: 14px; background: #0f172a; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 50; text-align: center; }
+  .small { font-size: 12px; }
+  .actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .actions button { margin-top: 0; padding: 8px; font-size: 13px; width: auto; flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 8px 4px; border-bottom: 1px solid #e2e8f0; }
+  th { color: #64748b; font-size: 12px; }
+  .logout { position: absolute; top: 14px; left: 14px; background: rgba(255,255,255,.2); color: #fff; width: auto; padding: 6px 12px; font-size: 12px; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛠️ لوحة تحكم الإدارة</h1>
+  <p id="userLine">سجّل الدخول بحساب أدمن أو HR — تجريبي: admin@company.test / password</p>
+  <button id="logoutBtn" class="logout hidden">خروج</button>
+</header>
+
+<div class="wrap">
+  <div id="toast"></div>
+
+  <!-- تسجيل الدخول -->
+  <section id="loginCard" class="card">
+    <h2>تسجيل الدخول</h2>
+    <label>رابط الـ API</label>
+    <input id="apiUrl" type="url" value="/api/v1" placeholder="مثال: https://example.com/api/v1">
+    <p class="muted small">اتركه كما هو إذا فتحت الصفحة من نفس السيرفر، أو ضع رابط السيرفر المنشور.</p>
+    <label>البريد الإلكتروني</label>
+    <input id="email" type="email" value="admin@company.test" dir="ltr">
+    <label>كلمة المرور</label>
+    <input id="password" type="password" value="password" dir="ltr">
+    <button id="loginBtn">دخول</button>
+  </section>
+
+  <!-- لوحة التحكم -->
+  <section id="tab-dashboard" class="tab hidden">
+    <div class="stats" id="statsGrid"></div>
+    <div class="card"><h2>📢 أحدث الإعلانات</h2><div id="annList"></div></div>
+  </section>
+
+  <!-- الموظفون -->
+  <section id="tab-employees" class="tab hidden">
+    <div class="card">
+      <h2>👥 الموظفون</h2>
+      <div class="row">
+        <input id="empSearch" placeholder="ابحث بالاسم أو الكود…">
+        <button id="empSearchBtn" style="flex:0 0 70px">بحث</button>
+      </div>
+      <div id="empList"></div>
+    </div>
+    <div class="card">
+      <h2>➕ موظف جديد</h2>
+      <div class="row">
+        <div><label>الاسم</label><input id="newEmpName"></div>
+        <div><label>البريد</label><input id="newEmpEmail" type="email" dir="ltr"></div>
+      </div>
+      <div class="row">
+        <div><label>كلمة المرور</label><input id="newEmpPass" type="password" value="password123" dir="ltr"></div>
+        <div><label>الدور</label>
+          <select id="newEmpRole"><option value="employee">موظف</option><option value="manager">مدير قسم</option><option value="hr">موارد بشرية</option><option value="admin">أدمن</option></select>
+        </div>
+      </div>
+      <div class="row">
+        <div><label>القسم</label><select id="newEmpDept"></select></div>
+        <div><label>المنصب</label><select id="newEmpPos"></select></div>
+      </div>
+      <div class="row">
+        <div><label>تاريخ التعيين</label><input id="newEmpHire" type="date"></div>
+        <div><label>الراتب الأساسي</label><input id="newEmpSalary" type="number" min="0" value="10000"></div>
+      </div>
+      <div class="row">
+        <div><label>نسبة التأمينات % (الافتراضي 11)</label><input id="newEmpIns" type="number" min="0" max="100" step="0.5" value="11"></div>
+        <div><label>نوع التوظيف</label>
+          <select id="newEmpType"><option value="full_time">دوام كامل</option><option value="part_time">دوام جزئي</option><option value="contract">عقد</option><option value="internship">تدريب</option></select>
+        </div>
+      </div>
+      <button id="newEmpBtn">إنشاء الموظف</button>
+    </div>
+  </section>
+
+  <!-- الأقسام -->
+  <section id="tab-departments" class="tab hidden">
+    <div class="card"><h2>🏬 الأقسام</h2><div id="deptList"></div></div>
+    <div class="card">
+      <h2>➕ قسم جديد</h2>
+      <label>اسم القسم</label><input id="newDeptName">
+      <label>الكود</label><input id="newDeptCode" dir="ltr" placeholder="مثال: IT">
+      <button id="newDeptBtn">إنشاء القسم</button>
+    </div>
+  </section>
+
+  <!-- الحضور -->
+  <section id="tab-attendance" class="tab hidden">
+    <div class="card">
+      <h2>🕐 الحضور والانصراف</h2>
+      <div class="row">
+        <button id="checkInBtn">تسجيل دخول ✅</button>
+        <button id="checkOutBtn" class="secondary">تسجيل خروج 🚪</button>
+      </div>
+      <p class="muted small" style="margin-top:8px">التسجيل بعد 09:00 يُحسب تأخيراً تلقائياً.</p>
+    </div>
+    <div class="card"><h2>سجل الحضور (الكل)</h2><div id="attList"></div></div>
+  </section>
+
+  <!-- الإجازات -->
+  <section id="tab-leaves" class="tab hidden">
+    <div class="card">
+      <h2>🌴 طلب إجازة جديد</h2>
+      <label>نوع الإجازة</label><select id="leaveType"></select>
+      <label>من تاريخ</label><input id="leaveStart" type="date">
+      <label>إلى تاريخ</label><input id="leaveEnd" type="date">
+      <label>السبب</label><textarea id="leaveReason" rows="2"></textarea>
+      <p class="muted small" id="holidaysHint" style="margin-top:8px">العطلات الرسمية لا تُحسب من أيام الإجازة.</p>
+      <button id="leaveSubmitBtn">إرسال الطلب</button>
+    </div>
+    <div class="card"><h2>📅 العطلات الرسمية</h2><div id="holidayList"></div></div>
+    <div class="card"><h2>رصيدي</h2><div id="balanceBox"></div></div>
+    <div class="card"><h2>طلبات الإجازات</h2><div id="leaveList"></div></div>
+  </section>
+
+  <!-- الرواتب -->
+  <section id="tab-payroll" class="tab hidden">
+    <div class="card">
+      <h2>💰 توليد رواتب شهر</h2>
+      <label>الشهر</label><input id="payMonth" type="month">
+      <p class="muted small">التأمينات بتتخصم تلقائياً من الصافي على نسبة كل موظف (الافتراضي 11% من الأساسي).</p>
+      <button id="genPayBtn">توليد كشوف الشهر</button>
+    </div>
+    <div class="card"><h2>كشوف الرواتب</h2><div id="payList"></div></div>
+  </section>
+
+  <!-- المشاريع والمهام -->
+  <section id="tab-projects" class="tab hidden">
+    <div class="card"><h2>📁 المشاريع</h2><div id="projList"></div></div>
+    <div class="card">
+      <h2>✅ المهام</h2>
+      <div id="taskList"></div>
+      <label>مهمة جديدة — العنوان</label><input id="newTaskTitle">
+      <div class="row">
+        <div><label>المشروع</label><select id="newTaskProj"></select></div>
+        <div><label>المسند إليه (رقم الموظف)</label><input id="newTaskEmp" type="number" placeholder="مثال: 1"></div>
+      </div>
+      <div class="row">
+        <div><label>الأولوية</label>
+          <select id="newTaskPrio"><option value="low">منخفضة</option><option value="medium" selected>متوسطة</option><option value="high">عالية</option><option value="urgent">عاجلة</option></select>
+        </div>
+        <div><label>تاريخ الاستحقاق</label><input id="newTaskDue" type="date"></div>
+      </div>
+      <button id="newTaskBtn">إنشاء المهمة</button>
+    </div>
+  </section>
+
+  <!-- الإعلانات -->
+  <section id="tab-announcements" class="tab hidden">
+    <div class="card"><h2>📢 الإعلانات</h2><div id="annListFull"></div></div>
+    <div class="card">
+      <h2>➕ إعلان جديد</h2>
+      <label>العنوان</label><input id="newAnnTitle">
+      <label>النص</label><textarea id="newAnnBody" rows="3"></textarea>
+      <label>الجمهور</label>
+      <select id="newAnnAud"><option value="all">الكل</option><option value="employees">الموظفون</option><option value="departments">قسم معين</option></select>
+      <button id="newAnnBtn">نشر الإعلان</button>
+    </div>
+  </section>
+</div>
+
+<nav id="bottomNav" class="hidden">
+  <button data-tab="dashboard" class="active">🏠 الرئيسية</button>
+  <button data-tab="employees">👥 الموظفون</button>
+  <button data-tab="departments">🏬 الأقسام</button>
+  <button data-tab="attendance">🕐 الحضور</button>
+  <button data-tab="leaves">🌴 الإجازات</button>
+  <button data-tab="payroll">💰 الرواتب</button>
+  <button data-tab="projects">📁 المشاريع</button>
+  <button data-tab="announcements">📢 الإعلانات</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem('hr_token') || '';
+let user = JSON.parse(localStorage.getItem('hr_user') || 'null');
+const STAT_LABELS = { total_employees: 'إجمالي الموظفين', active_employees: 'موظفون نشطون', total_departments: 'الأقسام', pending_leaves: 'إجازات بانتظار الاعتماد', today_present: 'حاضرون اليوم', today_late: 'متأخرون اليوم', open_tasks: 'مهام مفتوحة', overdue_tasks: 'مهام متأخرة', payroll_this_month: 'رواتب الشهر (صافي)' };
+
+function apiBase() {
+  const v = $('apiUrl').value.trim().replace(/\/$/, '');
+  return v || '/api/v1';
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3500);
+}
+async function api(path, opts = {}) {
+  const res = await fetch(apiBase() + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}), ...(opts.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || ('خطأ ' + res.status));
+  return data;
+}
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.add('hidden'));
+  $('tab-' + name).classList.remove('hidden');
+  document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  ({ dashboard: loadDashboard, employees: loadEmployees, departments: loadDepartments, attendance: loadAttendance, leaves: loadLeavesTab, payroll: loadPayroll, projects: loadProjects, announcements: loadAnnouncements }[name] || (() => {}))();
+}
+function setLoggedIn() {
+  $('loginCard').classList.add('hidden');
+  $('bottomNav').classList.remove('hidden');
+  $('logoutBtn').classList.remove('hidden');
+  $('userLine').textContent = 'مرحباً ' + (user?.name || '') + ' — ' + (user?.roles?.join(', ') || '');
+  showTab('dashboard');
+}
+$('loginBtn').onclick = async () => {
+  try {
+    const d = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email: $('email').value, password: $('password').value }) });
+token = d.token; user = d.user;
+    localStorage.setItem('hr_token', token);
+    localStorage.setItem('hr_user', JSON.stringify(user));
+    toast('تم تسجيل الدخول بنجاح');
+    setLoggedIn();
+  } catch (e) { toast(e.message); }
+};
+$('logoutBtn').onclick = () => { localStorage.removeItem('hr_token'); localStorage.removeItem('hr_user'); location.reload(); };
+document.querySelectorAll('#bottomNav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+async function loadDashboard() {
+  try {
+    const d = await api('/dashboard/stats');
+    const s = d.stats;
+    $('statsGrid').innerHTML = Object.entries(s).filter(([k, v]) => typeof v === 'number').map(([k, v]) =>
+      `<div class="stat"><b>${v}</b><span>${STAT_LABELS[k] || k}</span></div>`).join('');
+    const a = await api('/announcements?per_page=5');
+    $('annList').innerHTML = (a.data || []).map(x => `<div class="item"><div class="title">${x.title}</div><div class="sub">${x.body || ''}</div></div>`).join('') || '<p class="muted">لا توجد إعلانات.</p>';
+  } catch (e) { toast(e.message); }
+}
+async function loadLookups() {
+  try {
+    const [depts, poss] = await Promise.all([api('/departments?per_page=100'), api('/positions?per_page=100')]);
+    $('newEmpDept').innerHTML = (depts.data || []).map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+    $('newEmpPos').innerHTML = (poss.data || []).map(x => `<option value="${x.id}">${x.title}</option>`).join('');
+  } catch (e) { /* الأقسام والمناصب بتتعبى عند فتح تبويب الموظفين */ }
+}
+async function loadEmployees() {
+  try {
+    await loadLookups();
+    const q = $('empSearch').value ? '?search=' + encodeURIComponent($('empSearch').value) : '';
+    const d = await api('/employees' + q);
+    $('empList').innerHTML = (d.data || []).map(e => `
+      <div class="item"><div class="title">${e.name} <span class="badge">${e.employee_code}</span></div>
+      <div class="sub">${e.position?.title || ''} — ${e.department?.name || ''}</div>
+      <div class="sub">الحالة: ${e.status_label || e.status} • الراتب: ${e.salary ?? '—'} • التأمينات: ${e.insurance_rate ?? 11}%</div>
+      <div class="actions">
+        <button class="secondary" onclick="editInsurance(${e.id})">تعديل نسبة التأمين</button>
+        <button class="danger" onclick="delEmployee(${e.id})">حذف</button>
+      </div></div>`).join('') || '<p class="muted">لا يوجد موظفون.</p>';
+  } catch (e) { toast(e.message); }
+}
+async function editInsurance(id) {
+  const rate = prompt('نسبة التأمينات % للموظف (مثال: 11):', '11');
+  if (rate === null) return;
+  try { await api(`/employees/${id}`, { method: 'PUT', body: JSON.stringify({ insurance_rate: parseFloat(rate) }) }); toast('تم تحديث نسبة التأمين'); loadEmployees(); }
+  catch (e) { toast(e.message); }
+}
+async function delEmployee(id) {
+  if (!confirm('حذف الموظف؟ (حذف مؤقت)')) return;
+  try { await api(`/employees/${id}`, { method: 'DELETE' }); toast('تم حذف الموظف'); loadEmployees(); }
+  catch (e) { toast(e.message); }
+}
+$('empSearchBtn').onclick = loadEmployees;
+$('newEmpBtn').onclick = async () => {
+  try {
+    await api('/employees', { method: 'POST', body: JSON.stringify({
+      name: $('newEmpName').value, email: $('newEmpEmail').value, password: $('newEmpPass').value,
+      password_confirmation: $('newEmpPass').value, role: $('newEmpRole').value,
+      department_id: +$('newEmpDept').value, position_id: +$('newEmpPos').value,
+      hire_date: $('newEmpHire').value || new Date().toISOString().slice(0, 10),
+      salary: +$('newEmpSalary').value, insurance_rate: parseFloat($('newEmpIns').value) || 11,
+      employment_type: $('newEmpType').value,
+    }) });
+    toast('تم إنشاء الموظف'); loadEmployees();
+  } catch (e) { toast(e.message); }
+};
+async function loadDepartments() {
+  try {
+    const d = await api('/departments?per_page=100');
+    $('deptList').innerHTML = (d.data || []).map(x => `<div class="item"><div class="title">${x.name} <span class="badge">${x.code}</span></div><div class="sub">${x.description || ''} • موظفون: ${x.employees_count ?? '—'}</div></div>`).join('') || '<p class="muted">لا توجد أقسام.</p>';
+  } catch (e) { toast(e.message); }
+}
+$('newDeptBtn').onclick = async () => {
+  try { await api('/departments', { method: 'POST', body: JSON.stringify({ name: $('newDeptName').value, code: $('newDeptCode').value }) }); toast('تم إنشاء القسم'); loadDepartments(); }
+  catch (e) { toast(e.message); }
+};
+async function loadAttendance() {
+  try {
+    const d = await api('/attendance?per_page=20');
+    $('attList').innerHTML = (d.data || []).map(a => `<div class="item"><div class="title">${a.employee?.name || ''} — ${a.date} (${a.status_label})</div><div class="sub">دخول: ${a.check_in || '—'} • خروج: ${a.check_out || '—'} • ساعات: ${a.work_hours ?? '—'} • تأخير: ${a.late_minutes || 0} دقيقة</div></div>`).join('') || '<p class="muted">لا توجد سجلات.</p>';
+  } catch (e) { toast(e.message); }
+}
+$('checkInBtn').onclick = async () => { try { await api('/attendance/check', { method: 'POST', body: JSON.stringify({ type: 'check_in' }) }); toast('تم تسجيل الدخول ✅'); loadAttendance(); } catch (e) { toast(e.message); } };
+$('checkOutBtn').onclick = async () => { try { await api('/attendance/check', { method: 'POST', body: JSON.stringify({ type: 'check_out' }) }); toast('تم تسجيل الخروج 🚪'); loadAttendance(); } catch (e) { toast(e.message); } };
+async function loadLeavesTab() {
+  try {
+    const [types, hols, bal, leaves] = await Promise.all([
+      api('/leave-types'), api('/holidays?year=' + new Date().getFullYear()),
+      api('/leave-requests/my-balance').catch(() => ({ balances: [] })),
+      api('/leave-requests?per_page=20'),
+    ]);
+    $('leaveType').innerHTML = (types.data || []).map(t => `<option value="${t.id}">${t.name} (${t.days_per_year} يوم/سنة)</option>`).join('');
+    const h = hols.data || [];
+    $('holidayList').innerHTML = h.map(x => `<div class="item"><div class="title">${x.name}</div><div class="sub">${x.date}</div></div>`).join('') || '<p class="muted">لا توجد عطلات مسجلة.</p>';
+    $('holidaysHint').textContent = h.length ? ('العطلات الرسمية لا تُحسب من أيام الإجازة — منها: ' + h.slice(0, 3).map(x => x.name + ' (' + x.date + ')').join('، ')) : 'العطلات الرسمية لا تُحسب من أيام الإجازة.';
+    $('balanceBox').innerHTML = (bal.balances || []).map(b => `<div class="item"><div class="title">${b.leave_type}</div><div class="sub">المتبقي: ${b.remaining} من ${b.total} (مستخدم: ${b.used})</div></div>`).join('') || '<p class="muted">—</p>';
+    $('leaveList').innerHTML = (leaves.data || []).map(l => `
+      <div class="item"><div class="title">${l.employee?.name || ''} — ${l.leave_type?.name || ''} (${l.total_days} يوم)</div>
+      <div class="sub">${l.start_date} → ${l.end_date} • <span class="badge ${l.status === 'approved' ? '' : l.status === 'pending' ? 'warn' : 'red'}">${l.status_label}</span></div>
+      <div class="sub">${l.reason || ''}</div>
+      ${l.status === 'pending' ? `<div class="actions"><button onclick="decideLeave(${l.id},'approve')">اعتماد ✅</button><button class="danger" onclick="decideLeave(${l.id},'reject')">رفض ❌</button></div>` : ''}
+      </div>`).join('') || '<p class="muted">لا توجد طلبات.</p>';
+  } catch (e) { toast(e.message); }
+}
+async function decideLeave(id, action) {
+  try { await api(`/leave-requests/${id}/decide`, { method: 'POST', body: JSON.stringify({ action, rejection_reason: action === 'reject' ? 'مرفوض من الإدارة' : null }) }); toast('تم البت في الطلب'); loadLeavesTab(); }
+  catch (e) { toast(e.message); }
+}
+$('leaveSubmitBtn').onclick = async () => {
+  try {
+    await api('/leave-requests', { method: 'POST', body: JSON.stringify({ leave_type_id: +$('leaveType').value, start_date: $('leaveStart').value, end_date: $('leaveEnd').value, reason: $('leaveReason').value }) });
+    toast('تم إرسال طلب الإجازة'); loadLeavesTab();
+  } catch (e) { toast(e.message); }
+};
+async function loadPayroll() {
+  try {
+    const month = $('payMonth').value;
+    const d = await api('/payrolls' + (month ? '?salary_month=' + month : ''));
+    $('payList').innerHTML = (d.data || []).map(p => `
+      <div class="item"><div class="title">${p.employee?.name || ''} — ${p.salary_month}</div>
+      <div class="sub">أساسي: ${p.base_salary} • بدلات: ${p.allowances} • خصومات: ${p.deductions}</div>
+      <div class="sub">تأمينات (${p.insurance_rate ?? 11}%): ${p.insurance_deduction} • الصافي: <b>${p.net_salary}</b> • <span class="badge ${p.status === 'paid' ? '' : 'warn'}">${p.status}</span></div>
+      ${p.status !== 'paid' ? `<div class="actions"><button onclick="markPaid(${p.id})">تأكيد الصرف ✅</button></div>` : ''}
+      </div>`).join('') || '<p class="muted">لا توجد كشوف.</p>';
+  } catch (e) { toast(e.message); }
+}
+async function markPaid(id) {
+  try { await api(`/payrolls/${id}/mark-paid`, { method: 'POST' }); toast('تم تأكيد الصرف'); loadPayroll(); }
+  catch (e) { toast(e.message); }
+}
+$('genPayBtn').onclick = async () => {
+  const month = $('payMonth').value;
+  if (!month) { toast('اختر الشهر أولاً'); return; }
+  try { const d = await api('/payrolls/generate-month', { method: 'POST', body: JSON.stringify({ salary_month: month }) }); toast(d.message || 'تم التوليد'); loadPayroll(); }
+  catch (e) { toast(e.message); }
+};
+$('payMonth').addEventListener('change', loadPayroll);
+async function loadProjects() {
+  try {
+    const [projs, tasks] = await Promise.all([api('/projects?per_page=20'), api('/tasks?per_page=20')]);
+    $('projList').innerHTML = (projs.data || []).map(p => `<div class="item"><div class="title">${p.name} <span class="badge">${p.code}</span></div><div class="sub">الحالة: ${p.status} • تقدم: ${p.progress ?? '—'}%</div></div>`).join('') || '<p class="muted">لا توجد مشاريع.</p>';
+    $('newTaskProj').innerHTML = (projs.data || []).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    $('taskList').innerHTML = (tasks.data || []).map(t => `<div class="item"><div class="title">${t.title}</div><div class="sub">${t.status_label} • الأولوية: ${t.priority_label} • استحقاق: ${t.due_date || '—'} • المسند إليه: ${t.assignee?.name || '—'}</div>${t.status !== 'done' ? `<div class="actions"><button class="secondary" onclick="doneTask(${t.id})">إنجاز ✓</button></div>` : ''}</div>`).join('') || '<p class="muted">لا توجد مهام.</p>';
+  } catch (e) { toast(e.message); }
+}
+async function doneTask(id) {
+  try { await api(`/tasks/${id}`, { method: 'PUT', body: JSON.stringify({ status: 'done' }) }); toast('تم إنجاز المهمة'); loadProjects(); }
+  catch (e) { toast(e.message); }
+}
+$('newTaskBtn').onclick = async () => {
+  try {
+    await api('/tasks', { method: 'POST', body: JSON.stringify({ title: $('newTaskTitle').value, project_id: +$('newTaskProj').value || null, assigned_to: +$('newTaskEmp').value, priority: $('newTaskPrio').value, due_date: $('newTaskDue').value || null }) });
+    toast('تم إنشاء المهمة'); loadProjects();
+  } catch (e) { toast(e.message); }
+};
+async function loadAnnouncements() {
+  try {
+    const d = await api('/announcements?per_page=20');
+    $('annListFull').innerHTML = (d.data || []).map(x => `<div class="item"><div class="title">${x.title}</div><div class="sub">${x.body || ''} • الجمهور: ${x.audience}</div></div>`).join('') || '<p class="muted">لا توجد إعلانات.</p>';
+  } catch (e) { toast(e.message); }
+}
+$('newAnnBtn').onclick = async () => {
+  try {
+    await api('/announcements', { method: 'POST', body: JSON.stringify({ title: $('newAnnTitle').value, body: $('newAnnBody').value, audience: $('newAnnAud').value }) });
+    toast('تم نشر الإعلان'); loadAnnouncements();
+  } catch (e) { toast(e.message); }
+};
+
+// استعادة الجلسة
+if (token && user) setLoggedIn();
+</script>
+</body>
+</html>

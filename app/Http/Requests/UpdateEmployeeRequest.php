@@ -21,6 +21,7 @@ class UpdateEmployeeRequest extends ApiRequest
             'position_id' => ['sometimes', 'exists:positions,id'],
             'manager_id' => ['nullable', 'exists:employees,id'],
             'salary' => ['sometimes', 'numeric', 'min:0'],
+            'insurance_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'employment_type' => ['sometimes', 'in:full_time,part_time,contract,internship'],
             'status' => ['sometimes', 'in:active,probation,on_leave,terminated,resigned'],
             'birth_date' => ['nullable', 'date', 'before:today'],

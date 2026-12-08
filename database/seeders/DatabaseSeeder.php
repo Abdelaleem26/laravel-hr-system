@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             DepartmentSeeder::class,
             LeaveTypeSeeder::class,
+            HolidaySeeder::class,
             UserSeeder::class,
             DemoDataSeeder::class,
         ]);

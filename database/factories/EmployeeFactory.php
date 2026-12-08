@@ -22,6 +22,7 @@ class EmployeeFactory extends Factory
             'manager_id' => null,
             'hire_date' => $this->faker->dateTimeBetween('-5 years', 'now'),
             'salary' => $this->faker->numberBetween(8000, 35000),
+            'insurance_rate' => 11.0,
             'employment_type' => $this->faker->randomElement(['full_time', 'full_time', 'part_time', 'contract']),
             'status' => $this->faker->randomElement(['active', 'active', 'active', 'probation']),
             'birth_date' => $this->faker->dateTimeBetween('-45 years', '-22 years'),

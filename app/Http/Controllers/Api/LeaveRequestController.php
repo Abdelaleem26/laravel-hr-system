@@ -46,7 +46,11 @@ class LeaveRequestController extends Controller
         $data = $request->validated();
         $start = \Carbon\Carbon::parse($data['start_date']);
         $end = \Carbon\Carbon::parse($data['end_date']);
-        $totalDays = LeaveRequest::calculateDays($start, $end);
+        $totalDays = LeaveRequest::calculateDays(
+            $start,
+            $end,
+            \App\Models\Holiday::datesBetween($start, $end)
+        );
 
         // تحقق من الرصيد السنوي
         $type = \App\Models\LeaveType::findOrFail($data['leave_type_id']);

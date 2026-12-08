@@ -17,6 +17,7 @@ class StorePayrollRequest extends ApiRequest
             'base_salary' => ['required', 'numeric', 'min:0'],
             'allowances' => ['nullable', 'numeric', 'min:0'],
             'deductions' => ['nullable', 'numeric', 'min:0'],
+            'insurance_deduction' => ['nullable', 'numeric', 'min:0'],
             'overtime_pay' => ['nullable', 'numeric', 'min:0'],
             'bonus' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],

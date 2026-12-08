@@ -12,7 +12,7 @@ class Payroll extends Model
 
     protected $fillable = [
         'employee_id', 'salary_month', 'base_salary', 'allowances',
-        'deductions', 'overtime_pay', 'bonus', 'net_salary',
+        'deductions', 'insurance_deduction', 'overtime_pay', 'bonus', 'net_salary',
         'status', 'paid_at', 'notes',
     ];
 
@@ -23,6 +23,7 @@ class Payroll extends Model
             'base_salary' => 'decimal:2',
             'allowances' => 'decimal:2',
             'deductions' => 'decimal:2',
+            'insurance_deduction' => 'decimal:2',
             'overtime_pay' => 'decimal:2',
             'bonus' => 'decimal:2',
             'net_salary' => 'decimal:2',
@@ -35,9 +36,15 @@ class Payroll extends Model
         return $this->belongsTo(Employee::class);
     }
 
-    public static function calculateNet(float $base, float $allowances, float $deductions, float $overtime, float $bonus): float
+    // خصم التأمينات من الراتب الأساسي — النسبة الافتراضية 11% (حصة الموظف)
+    public static function insuranceFor(float $base, ?float $rate = null): float
     {
-        return round($base + $allowances + $overtime + $bonus - $deductions, 2);
+        return round($base * ($rate ?? 11.0) / 100, 2);
+    }
+
+    public static function calculateNet(float $base, float $allowances, float $deductions, float $overtime, float $bonus, float $insurance = 0.0): float
+    {
+        return round($base + $allowances + $overtime + $bonus - $deductions - $insurance, 2);
     }
 
     public function markAsPaid(): bool

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\HolidayController;
 use App\Http\Controllers\Api\LeaveRequestController;
 use App\Http\Controllers\Api\LeaveTypeController;
 use App\Http\Controllers\Api\PayrollController;
@@ -50,6 +51,9 @@ Route::prefix('v1')->group(function () {
 
         // أنواع الإجازات
         Route::apiResource('leave-types', LeaveTypeController::class);
+
+        // العطلات الرسمية — بتتخصم من أيام الإجازة
+        Route::get('/holidays', [HolidayController::class, 'index'])->name('holidays.index');
 
         // طلبات الإجازات
         Route::get('/leave-requests/my-balance', [LeaveRequestController::class, 'myBalance'])->name('leave-requests.my-balance');

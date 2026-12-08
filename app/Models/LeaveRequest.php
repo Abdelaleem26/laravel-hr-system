@@ -43,13 +43,16 @@ class LeaveRequest extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
-    public static function calculateDays(Carbon $start, Carbon $end): int
+    public static function calculateDays(Carbon $start, Carbon $end, array $holidayDates = []): int
     {
-        // أيام عمل فقط (بدون جمعة وسبت)
+        // أيام عمل فقط (بدون عطلة نهاية الأسبوع وبدون العطلات الرسمية).
+        // $holidayDates تواريخ بصيغة Y-m-d — الكنترولر بيجيبها من جدول holidays،
+        // والدالة نفسها بتفضل شغالة من غير قاعدة بيانات لو اتبعتت فاضية.
+        $holidays = array_flip($holidayDates);
         $days = 0;
         $cursor = $start->copy();
         while ($cursor->lte($end)) {
-            if (! $cursor->isWeekend()) {
+            if (! $cursor->isWeekend() && ! isset($holidays[$cursor->toDateString()])) {
                 $days++;
             }
             $cursor->addDay();
@@ -57,8 +60,6 @@ class LeaveRequest extends Model
 
         return max($days, 1);
     }
-
-    // TODO: لسه محسبناش العطلات الرسمية، دي بعدين.
 
     public function approve(User $approver): bool
     {

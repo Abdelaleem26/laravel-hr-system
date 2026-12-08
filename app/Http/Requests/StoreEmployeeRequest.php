@@ -22,6 +22,7 @@ class StoreEmployeeRequest extends ApiRequest
             'manager_id' => ['nullable', 'exists:employees,id'],
             'hire_date' => ['required', 'date', 'before_or_equal:today'],
             'salary' => ['required', 'numeric', 'min:0'],
+            'insurance_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'employment_type' => ['required', 'in:full_time,part_time,contract,internship'],
             'status' => ['sometimes', 'in:active,probation,on_leave,terminated,resigned'],
             'birth_date' => ['nullable', 'date', 'before:today'],

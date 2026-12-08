@@ -41,15 +41,24 @@ class PayrollController extends Controller
             return response()->json(['message' => 'يوجد كشف راتب لهذا الموظف في هذا الشهر.'], 422);
         }
 
+        // التأمينات بتتحسب من الراتب الأساسي على نسبة الموظف (الافتراضي 11%)،
+        // ولو الطلب جايب قيمة جاهزة بناخدها زي ما هي.
+        $employee = \App\Models\Employee::findOrFail($data['employee_id']);
+        $insurance = (float) ($data['insurance_deduction'] ?? Payroll::insuranceFor((float) $data['base_salary'], $employee->insuranceRate()));
+
         $net = Payroll::calculateNet(
             (float) $data['base_salary'],
             (float) ($data['allowances'] ?? 0),
             (float) ($data['deductions'] ?? 0),
             (float) ($data['overtime_pay'] ?? 0),
             (float) ($data['bonus'] ?? 0),
+            (float) ($data['insurance_deduction'] ?? $insurance),
         );
 
-        $payroll = Payroll::create(array_merge($data, ['net_salary' => $net]));
+        $payroll = Payroll::create(array_merge($data, [
+            'insurance_deduction' => $insurance,
+            'net_salary' => $net,
+        ]));
 
         return response()->json([
             'message' => 'تم إنشاء كشف الراتب بنجاح.',
@@ -57,7 +66,7 @@ class PayrollController extends Controller
         ], 201);
     }
 
-    // توليد كشوف شهر كامل — TODO: نربط الخصومات بالتأمينات بعدين
+    // توليد كشوف شهر كامل — التأمينات بتتخصم من الصافي على نسبة كل موظف
     public function generateMonth(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -73,11 +82,14 @@ class PayrollController extends Controller
                 continue;
             }
 
+            $insurance = Payroll::insuranceFor((float) $employee->salary, $employee->insuranceRate());
+
             Payroll::create([
                 'employee_id' => $employee->id,
                 'salary_month' => $month,
                 'base_salary' => $employee->salary,
-                'net_salary' => $employee->salary,
+                'insurance_deduction' => $insurance,
+                'net_salary' => Payroll::calculateNet((float) $employee->salary, 0, 0, 0, 0, $insurance),
             ]);
             $created++;
         }
@@ -104,20 +116,29 @@ class PayrollController extends Controller
         $data = $request->validate([
             'allowances' => ['sometimes', 'numeric', 'min:0'],
             'deductions' => ['sometimes', 'numeric', 'min:0'],
+            'insurance_deduction' => ['sometimes', 'numeric', 'min:0'],
             'overtime_pay' => ['sometimes', 'numeric', 'min:0'],
             'bonus' => ['sometimes', 'numeric', 'min:0'],
             'status' => ['sometimes', 'in:draft,approved,paid'],
             'notes' => ['nullable', 'string'],
         ]);
 
+        // لو اتغير الأساسي أو النسبة، التأمينات بتتحسب من جديد على نسبة الموظف
+        $insurance = (float) ($data['insurance_deduction'] ?? Payroll::insuranceFor(
+            (float) $payroll->base_salary,
+            $payroll->employee->insuranceRate()
+        ));
+
         $payroll->update($data);
         $payroll->update([
+            'insurance_deduction' => $insurance,
             'net_salary' => Payroll::calculateNet(
                 (float) $payroll->base_salary,
                 (float) $payroll->allowances,
                 (float) $payroll->deductions,
                 (float) $payroll->overtime_pay,
                 (float) $payroll->bonus,
+                $insurance,
             ),
         ]);
 

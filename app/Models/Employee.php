@@ -22,6 +22,7 @@ class Employee extends Model
         'manager_id',
         'hire_date',
         'salary',
+        'insurance_rate',
         'employment_type',
         'status',
         'birth_date',
@@ -39,8 +40,15 @@ class Employee extends Model
             'hire_date' => 'date',
             'birth_date' => 'date',
             'salary' => 'decimal:2',
+            'insurance_rate' => 'decimal:2',
             'status' => EmployeeStatus::class,
         ];
+    }
+
+    // نسبة التأمينات الفعلية للموظف — الافتراضي 11% لو مش متسجلة
+    public function insuranceRate(): float
+    {
+        return (float) ($this->insurance_rate ?? 11.0);
     }
 
     public function user(): BelongsTo

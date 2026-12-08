@@ -26,6 +26,7 @@ class EmployeeResource extends JsonResource
             ]),
             'hire_date' => $this->hire_date?->toDateString(),
             'salary' => $this->when($canSeeSalary, (float) $this->salary),
+            'insurance_rate' => $this->when($canSeeSalary, $this->insuranceRate()),
             'employment_type' => $this->employment_type,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),

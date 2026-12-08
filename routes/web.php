@@ -10,3 +10,8 @@ Route::get('/', function () {
 Route::get('/app', function () {
     return response()->file(public_path('demo.html'));
 });
+
+// لوحة تحكم الإدارة (ملف ثابت يستهلك الـ API — نفس حسابات الدخول التجريبية)
+Route::get('/admin', function () {
+    return response()->file(public_path('admin.html'));
+});

@@ -15,6 +15,8 @@ class PayrollResource extends JsonResource
             'base_salary' => (float) $this->base_salary,
             'allowances' => (float) $this->allowances,
             'deductions' => (float) $this->deductions,
+            'insurance_deduction' => (float) $this->insurance_deduction,
+            'insurance_rate' => $this->employee ? $this->employee->insuranceRate() : null,
             'overtime_pay' => (float) $this->overtime_pay,
             'bonus' => (float) $this->bonus,
             'net_salary' => (float) $this->net_salary,

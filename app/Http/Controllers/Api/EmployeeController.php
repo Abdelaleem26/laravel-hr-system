@@ -66,6 +66,7 @@ class EmployeeController extends Controller
                 'manager_id' => $data['manager_id'] ?? null,
                 'hire_date' => $data['hire_date'],
                 'salary' => $data['salary'],
+                'insurance_rate' => $data['insurance_rate'] ?? 11.0,
                 'employment_type' => $data['employment_type'],
                 'status' => $data['status'] ?? 'probation',
                 'birth_date' => $data['birth_date'] ?? null,
